@@ -57,9 +57,11 @@ user's npm into `shep/acp/npm/<id>/<version>` under the application data folder,
 and its copy runs ahead of any copy on the user's PATH.
 
 At launch, at most once a day, Shep updates each adapter the user has set up,
-meaning Shep has a copy or one is on PATH. It takes the newest release that
-npm's `latest` tag allows and that has been out for at least three days, so a
-broken or hijacked release is usually pulled before Shep installs it. A new
+meaning Shep has a copy or one is on PATH. Claude uses npm's stable `latest`
+tag immediately. An older Claude adapter than the release's fallback gets a check
+on the first launch after upgrading, even if a check just ran. **Update Claude
+adapter** in Settings also bypasses the daily check interval. Codex, Pi and Muse
+use the newest stable version no newer than `latest` and at least three days old. A new
 copy is kept only if it starts and answers ACP `initialize`; otherwise chat
 stays on the copy it has. The next launch removes all but the newest copy, since
 no chat can be using the others yet. Each adapter's `fallback` version is

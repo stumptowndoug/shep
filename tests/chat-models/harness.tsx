@@ -110,6 +110,9 @@ function Harness() {
       const next = await open("pi", false, "/test/other-project");
       assert(currentModel(next)?.value === "preferred", "Choice was not reused across projects");
       assert(currentModel(await open("opencode"))?.value === "base", "Preference leaked between agents");
+      useChatModelStore.getState().remember("claude", { id: "base", name: "Previous name" });
+      await open("claude");
+      assert(useChatModelStore.getState().models.claude?.name === "Provider default", "Saved model alias kept a stale name");
       pass("First-use default, successful selection, cross-project reuse, and agent isolation");
 
       await reset();

@@ -477,7 +477,14 @@ async function openSession(chatId: number, options: StartChatOptions, resetStart
   // a preference must not replace a newer choice made in another open chat.
   if (!options.resume) {
     const model = useChatStore.getState().chats[chatId]?.options.find(isModelOption);
-    const preferred = options.model ?? useChatModelStore.getState().models[options.assistant.id]?.id;
+    const preferences = useChatModelStore.getState();
+    const saved = preferences.models[options.assistant.id];
+    const preferred = options.model ?? saved?.id;
+    // An alias such as "opus" can keep its ID while the adapter changes its display name.
+    const choice = saved && model?.choices.find((entry) => entry.value === saved.id);
+    if (choice && choice.name !== saved.name) {
+      preferences.remember(options.assistant.id, { id: saved.id, name: choice.name });
+    }
     if (model && preferred && preferred !== model.value && model.choices.some((choice) => choice.value === preferred)) {
       await changeChatOption(chatId, model.id, preferred, false);
     }

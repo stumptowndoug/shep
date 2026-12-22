@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS: ProjectSettings = {
   agentLabelMode: "repository",
   defaultAgentMode: "yolo",
   defaultAgentInterface: "chat",
+  useLocalClaude: false,
   showTodos: true,
   todoFileStyle: "kanban",
 };

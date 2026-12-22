@@ -30,7 +30,7 @@ const ADAPTERS: [NpmAdapter; 4] = [
     NpmAdapter {
         id: "claude",
         package: "@agentclientprotocol/claude-agent-acp",
-        fallback: "0.89.1",
+        fallback: "0.119.2",
         bin: "claude-agent-acp",
     },
     NpmAdapter {
@@ -61,8 +61,7 @@ const INSTALL_TIMEOUT: Duration = Duration::from_secs(300);
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(30);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-/// A broken or hijacked release is usually pulled within days, so Shep only
-/// installs releases that have been out at least this long.
+/// Other adapters retain the delay. Claude bundles its own CLI and model list.
 const MIN_RELEASE_AGE_DAYS: i64 = 3;
 const NODE_MISSING: &str =
     "Chat needs Node.js. Install it from nodejs.org or with `brew install node`, then try again.";
@@ -214,7 +213,7 @@ pub fn update_on_launch() {
             || managed_command(adapter, &legacy).is_some();
         // A user who only has their own copy gets Shep's at the next launch,
         // even within a day of the last check.
-        if !set_up || (current.is_some() && !due) {
+        if !set_up || (!due && !needs_first_update(adapter, current)) {
             continue;
         }
         checked = true;
@@ -229,14 +228,34 @@ pub fn update_on_launch() {
     }
 }
 
-fn update(adapter: &NpmAdapter, current: Option<Version>, versions: &Path) -> Result<(), String> {
+// An old check timestamp must not delay the first Opus 5.6 capable update.
+fn needs_first_update(adapter: &NpmAdapter, current: Option<Version>) -> bool {
+    current.is_none() || (adapter.id == "claude" && current < Version::parse(adapter.fallback))
+}
+
+/// An explicit request is independent of the once-a-day background check.
+pub fn update_claude() -> Result<String, String> {
+    let adapter = find("claude").ok_or("Claude adapter unavailable")?;
+    let _lock = INSTALL_LOCK
+        .lock()
+        .map_err(|_| "Adapter installer is unavailable")?;
+    let versions = versions_dir(adapter)?;
+    let current = newest_copy(adapter, &versions).map(|(version, _)| version);
+    update(adapter, current, &versions).map(|version| version.to_string())
+}
+
+fn update(
+    adapter: &NpmAdapter,
+    current: Option<Version>,
+    versions: &Path,
+) -> Result<Version, String> {
     let tools = NodeTools::find()?;
     let newest = newest_release(adapter, &tools, versions)?;
-    if current.is_some_and(|current| current >= newest) {
-        return Ok(());
+    if let Some(installed) = current.filter(|version| *version >= newest) {
+        return Ok(installed);
     }
     let version = newest.to_string();
-    install_into(adapter, &tools, &version, &versions.join(&version)).map(|_| ())
+    install_into(adapter, &tools, &version, &versions.join(&version)).map(|_| newest)
 }
 
 pub(crate) fn record_check(stamp: &Path) {
@@ -284,7 +303,7 @@ fn prune_in(adapter: &NpmAdapter, legacy: &Path, versions: &Path) {
     }
 }
 
-/// The newest release old enough to install, as npm's registry lists it.
+/// Ask npm for the stable tag and publication dates.
 fn newest_release(
     adapter: &NpmAdapter,
     tools: &NodeTools,
@@ -311,15 +330,22 @@ fn newest_release(
         let view: serde_json::Value =
             serde_json::from_slice(&fs::read(&output).map_err(|e| e.to_string())?)
                 .map_err(|e| e.to_string())?;
-        pick_release(&view, Utc::now()).ok_or_else(|| "No release is old enough yet.".into())
+        pick_release(adapter, &view, Utc::now())
+            .ok_or_else(|| "No eligible stable release found.".into())
     })();
     let _ = fs::remove_file(&output);
     result
 }
 
-/// The newest release no newer than `latest` that has been out long enough.
-fn pick_release(view: &serde_json::Value, now: DateTime<Utc>) -> Option<Version> {
+fn pick_release(
+    adapter: &NpmAdapter,
+    view: &serde_json::Value,
+    now: DateTime<Utc>,
+) -> Option<Version> {
     let latest = Version::parse(view["dist-tags"]["latest"].as_str()?)?;
+    if adapter.id == "claude" {
+        return Some(latest);
+    }
     let cutoff = now - TimeDelta::days(MIN_RELEASE_AGE_DAYS);
     view["time"]
         .as_object()?
@@ -668,7 +694,9 @@ mod tests {
     }
 
     #[test]
-    fn releases_must_be_out_three_days_and_no_newer_than_latest() {
+    fn claude_uses_latest_immediately_and_others_keep_the_delay() {
+        let claude = find("claude").unwrap();
+        let codex = find("codex").unwrap();
         let now = DateTime::parse_from_rfc3339("2026-10-19T12:00:00Z")
             .unwrap()
             .with_timezone(&Utc);
@@ -684,15 +712,29 @@ mod tests {
                 "3.0.0": "2026-10-01T00:00:00Z"
             }
         });
-        assert_eq!(pick_release(&view, now), Some(Version(2, 1, 0)));
+        assert_eq!(pick_release(claude, &view, now), Some(Version(2, 2, 0)));
+        assert_eq!(pick_release(codex, &view, now), Some(Version(2, 1, 0)));
+        let preview = serde_json::json!({"dist-tags": {"latest": "2.2.1-preview.1"}});
+        assert_eq!(pick_release(claude, &preview, now), None);
 
         let later = now + TimeDelta::days(2);
-        assert_eq!(pick_release(&view, later), Some(Version(2, 2, 0)));
+        assert_eq!(pick_release(codex, &view, later), Some(Version(2, 2, 0)));
 
         let too_soon = DateTime::parse_from_rfc3339("2026-09-02T00:00:00Z")
             .unwrap()
             .with_timezone(&Utc);
-        assert_eq!(pick_release(&view, too_soon), None);
+        assert_eq!(pick_release(codex, &view, too_soon), None);
+    }
+
+    #[test]
+    fn recent_check_does_not_strand_old_claude_installations() {
+        let claude = find("claude").unwrap();
+        assert!(needs_first_update(claude, Some(Version(0, 118, 1))));
+        assert!(!needs_first_update(claude, Version::parse(claude.fallback)));
+        assert!(!needs_first_update(
+            find("codex").unwrap(),
+            Some(Version(1, 0, 0))
+        ));
     }
 
     #[test]

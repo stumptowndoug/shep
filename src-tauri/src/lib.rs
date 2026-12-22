@@ -145,6 +145,7 @@ pub fn run() {
             commands::get_managed_acp_adapter,
             commands::read_task_output,
             commands::install_managed_acp_adapter,
+            commands::update_claude_adapter,
             commands::write_acp_agent,
             commands::kill_acp_agent,
             commands::resolve_session_title,

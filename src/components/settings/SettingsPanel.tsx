@@ -9,6 +9,7 @@ import { useThemeStore } from "../../stores/useThemeStore";
 import { useKeybindingStore } from "../../stores/useKeybindingStore";
 import { useProjectSettingsStore } from "../../stores/useProjectSettingsStore";
 import { useChatModelStore } from "../../stores/useChatModelStore";
+import { useAgentAvailabilityStore } from "../../stores/useAgentAvailabilityStore";
 import { useTerminalStore } from "../../stores/useTerminalStore";
 import { useTodoStore } from "../../stores/useTodoStore";
 import { useTerminalSettingsStore } from "../../stores/useTerminalSettingsStore";
@@ -29,7 +30,7 @@ import { CHAT_FONT_SIZE, CHAT_FONT_SIZE_OPTIONS } from "../../lib/chatAppearance
 import { ALL_USAGE_PROVIDERS, getProviderLabel } from "../usage/usageHelpers";
 import type { AgentInterface, SessionMode, CursorStyle, BudgetMode, FontFamily } from "../../lib/types";
 import { getErrorMessage } from "../../lib/errors";
-import { listFontFamilies, listMonospaceFamilies, type ChatFontFamily } from "../../lib/tauri";
+import { listFontFamilies, listMonospaceFamilies, updateClaudeAdapter, type ChatFontFamily } from "../../lib/tauri";
 
 interface AppMeta {
   name: string;
@@ -88,6 +89,21 @@ export default function SettingsPanel() {
   const updateProjectSettings = useProjectSettingsStore((s) => s.updateSettings);
   const chatModels = useChatModelStore((s) => s.models);
   const useAgentDefault = useChatModelStore((s) => s.useAgentDefault);
+  const [updatingClaude, setUpdatingClaude] = useState(false);
+  const updateClaude = async () => {
+    setUpdatingClaude(true);
+    const { pushNotice } = useNoticeStore.getState();
+    try {
+      const version = await updateClaudeAdapter();
+      const adapter = CODING_ASSISTANTS.find(agent => agent.id === "claude")?.acp;
+      if (adapter) useAgentAvailabilityStore.getState().markChatInstalled(adapter);
+      pushNotice({ tone: "success", title: `Claude adapter ${version} is ready`, message: "Open a new Claude chat to see available models." });
+    } catch (error) {
+      pushNotice({ tone: "error", title: "Couldn’t update the Claude adapter", message: getErrorMessage(error) });
+    } finally {
+      setUpdatingClaude(false);
+    }
+  };
 
   const termSettings = useTerminalSettingsStore((s) => s.settings);
   const termHasLoaded = useTerminalSettingsStore((s) => s.hasLoaded);
@@ -428,6 +444,24 @@ export default function SettingsPanel() {
 
       <section className="settings-section" hidden={section !== "Workspace"}>
         <h2 className="page__label settings-section__header">Chat models</h2>
+        <div className="settings-row">
+          <span className="settings-row__label">Latest stable Claude chat adapter</span>
+          <button className="btn-secondary" disabled={updatingClaude} onClick={() => void updateClaude()}>
+            {updatingClaude ? "Updating…" : "Update Claude adapter"}
+          </button>
+        </div>
+        <div className="settings-row">
+          <span className="settings-row__label flex items-center gap-2">
+            <span>Claude Code for chat</span>
+            <InfoTip text="The adapter bundles its own Claude Code. Choose Installed to use the same claude executable as your terminal, including its model list. Changes apply the next time you open a chat." />
+          </span>
+          <OptionGroup<"bundled" | "installed">
+            label="Claude Code for chat"
+            value={projectSettings.useLocalClaude ? "installed" : "bundled"}
+            onChange={(value) => void updateProjectSettings({ useLocalClaude: value === "installed" })}
+            options={[{ value: "bundled", label: "Bundled" }, { value: "installed", label: "Installed" }]}
+          />
+        </div>
         <p className="field-note settings-chat-models__note">New chats remember your last model for each agent across projects. Resumed chats keep their own model.</p>
         {CODING_ASSISTANTS.filter((assistant) => assistant.acp).map((assistant) => {
           const model = chatModels[assistant.id];

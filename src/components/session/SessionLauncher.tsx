@@ -10,6 +10,7 @@ import { useProjectSettingsStore } from "../../stores/useProjectSettingsStore";
 import { ArrowRight, Check, Copy, Download, ExternalLink, Info, MessageSquare, SquareTerminal, X } from "lucide-react";
 import Select from "../shared/Select";
 import OptionGroup from "../shared/OptionGroup";
+import { formatModelName } from "../usage/usageLabels";
 import { assistantLogoSrc, getAssistantLogoClass } from "../../lib/assistantLogos";
 import { chatHintDone, markChatHintDone } from "../../lib/acp/chatKeys";
 
@@ -115,7 +116,11 @@ export default function SessionLauncher({ onStartSession, onRunInTerminal }: Ses
     if (selectedAssistant.id === "pi" && selectedPiProvider) {
       models = models.filter((m) => m.startsWith(`${selectedPiProvider}/`));
     }
-    return [{ value: "", label: "Default" }, ...models.map((model) => ({ value: model, label: model }))];
+    return [{ value: "", label: "Default" }, ...models.map((model) => ({
+      value: model,
+      label: selectedAssistant.id === "claude" && /^claude-[a-z]+-\d+(-\d{1,2})?$/.test(model)
+        ? formatModelName(model) ?? model : model,
+    }))];
   }, [availableModels, selectedAssistant, selectedPiProvider]);
 
   const supportsModelSelection = (id: string) => id !== "pi" && id !== "opencode";

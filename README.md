@@ -60,8 +60,8 @@ an eye on your usage limits, all from one window instead of a pile of terminal t
 | Muse Code | `muse` | Community adapter, installed by Shep from the launcher (needs Node.js 22+) | ✓ |
 
 Install the CLI for any agent you want to run in a terminal. Chat needs the adapter
-in the third column; when one is missing, the launcher offers to install it. An
-adapter you already installed yourself (for example with `npm i -g`) is used instead. See
+in the third column. When one is missing, the launcher offers to install it.
+Shep prefers its managed adapter when both it and a global copy are available. See
 [docs/agents.md](docs/agents.md) for how the two interfaces and modes differ.
 
 ## Download

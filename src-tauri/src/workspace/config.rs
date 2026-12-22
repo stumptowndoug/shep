@@ -77,6 +77,8 @@ pub struct ProjectSettings {
     /// Interface used when starting agents: "chat" (ACP) or "terminal" (CLI).
     #[serde(default = "legacy_agent_interface", rename = "defaultAgentInterface")]
     pub default_agent_interface: String,
+    #[serde(default, rename = "useLocalClaude")]
+    pub use_local_claude: bool,
     #[serde(default = "default_true", rename = "showTodos")]
     pub show_todos: bool,
     /// Shape of a lazily created TODO.md: "kanban" (columned board) or "list".
@@ -118,6 +120,7 @@ impl Default for ProjectSettings {
             agent_label_mode: default_agent_label_mode(),
             default_agent_mode: default_agent_session_mode(),
             default_agent_interface: default_agent_interface(),
+            use_local_claude: false,
             show_todos: true,
             todo_file_style: default_todo_file_style(),
         }
@@ -471,6 +474,20 @@ mod tests {
         assert!(!restored.migrate());
         assert!(!restored.repos[0].pinned);
         assert!(!GlobalConfig::default().migrate());
+    }
+
+    #[test]
+    fn local_claude_is_opt_in_and_persists() {
+        let mut settings: ProjectSettings = serde_yaml::from_str("{}").unwrap();
+        assert!(!settings.use_local_claude);
+        settings.use_local_claude = true;
+        let saved = serde_yaml::to_string(&settings).unwrap();
+        assert!(saved.contains("useLocalClaude: true"));
+        assert!(
+            serde_yaml::from_str::<ProjectSettings>(&saved)
+                .unwrap()
+                .use_local_claude
+        );
     }
 
     #[test]

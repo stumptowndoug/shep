@@ -4941,6 +4941,26 @@
   },
   {
     "provider": "anthropic",
+    "modelPattern": "claude-fable-5-1",
+    "inputPerM": 10,
+    "outputPerM": 50,
+    "cacheReadPerM": 0.25,
+    "cacheWritePerM": 12.5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-09-01"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-fable-5-2",
+    "inputPerM": 8,
+    "outputPerM": 40,
+    "cacheReadPerM": 0.2,
+    "cacheWritePerM": 10,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-11-09"
+  },
+  {
+    "provider": "anthropic",
     "modelPattern": "claude-haiku-4-5",
     "inputPerM": 1,
     "outputPerM": 5,
@@ -4958,6 +4978,16 @@
     "cacheWritePerM": 1.25,
     "thoughtsPerM": 0.0,
     "releaseDate": "2025-10-15"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-haiku-5-5",
+    "inputPerM": 0.1,
+    "outputPerM": 0.5,
+    "cacheReadPerM": 0.01,
+    "cacheWritePerM": 0.125,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-10-07"
   },
   {
     "provider": "anthropic",
@@ -5051,6 +5081,36 @@
   },
   {
     "provider": "anthropic",
+    "modelPattern": "claude-opus-5",
+    "inputPerM": 5,
+    "outputPerM": 25,
+    "cacheReadPerM": 0.5,
+    "cacheWritePerM": 6.25,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-07-24"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-opus-5-5",
+    "inputPerM": 4,
+    "outputPerM": 20,
+    "cacheReadPerM": 0.2,
+    "cacheWritePerM": 5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-09-22"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-opus-5-6",
+    "inputPerM": 4,
+    "outputPerM": 20,
+    "cacheReadPerM": 0.2,
+    "cacheWritePerM": 5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-12-21"
+  },
+  {
+    "provider": "anthropic",
     "modelPattern": "claude-sonnet-4-0",
     "inputPerM": 3,
     "outputPerM": 15,
@@ -5098,6 +5158,36 @@
     "cacheWritePerM": 3.75,
     "thoughtsPerM": 0.0,
     "releaseDate": "2026-02-17"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-sonnet-5",
+    "inputPerM": 2,
+    "outputPerM": 10,
+    "cacheReadPerM": 0.2,
+    "cacheWritePerM": 2.5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-06-29"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-sonnet-5-5",
+    "inputPerM": 2,
+    "outputPerM": 10,
+    "cacheReadPerM": 0.1,
+    "cacheWritePerM": 2.5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-09-28"
+  },
+  {
+    "provider": "anthropic",
+    "modelPattern": "claude-sonnet-5-6",
+    "inputPerM": 2,
+    "outputPerM": 10,
+    "cacheReadPerM": 0.1,
+    "cacheWritePerM": 2.5,
+    "thoughtsPerM": 0.0,
+    "releaseDate": "2026-12-21"
   },
   {
     "provider": "atomic-chat",

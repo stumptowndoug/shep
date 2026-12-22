@@ -49,6 +49,7 @@ export interface ProjectSettings {
   agentLabelMode: AgentLabelMode;
   defaultAgentMode: SessionMode;
   defaultAgentInterface: AgentInterface;
+  useLocalClaude: boolean;
   showTodos: boolean;
   /** Shape of a lazily created TODO.md. */
   todoFileStyle: TodoFileStyle;

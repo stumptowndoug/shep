@@ -237,12 +237,16 @@ export type AcpOutput =
 
 export interface AcpRuntimeCommand { command: string; args: string[] }
 
-export function getManagedAcpAdapter(adapter: string): Promise<AcpRuntimeCommand | null> {
-  return invoke("get_managed_acp_adapter", { adapter });
+export function getManagedAcpAdapter(adapter: string, useLocalClaude = false): Promise<AcpRuntimeCommand | null> {
+  return invoke("get_managed_acp_adapter", { adapter, useLocalClaude });
 }
 
 export function installManagedAcpAdapter(adapter: string): Promise<AcpRuntimeCommand> {
   return invoke("install_managed_acp_adapter", { adapter });
+}
+
+export function updateClaudeAdapter(): Promise<string> {
+  return invoke("update_claude_adapter");
 }
 
 export function spawnAcpAgent(

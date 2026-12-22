@@ -454,10 +454,19 @@ pub fn kill_pty(pty_id: u32, pty_manager: State<'_, PtyManager>) -> Result<(), S
 #[tauri::command]
 pub async fn get_managed_acp_adapter(
     adapter: String,
+    use_local_claude: Option<bool>,
 ) -> Result<Option<crate::acp_runtime::RuntimeCommand>, String> {
-    tauri::async_runtime::spawn_blocking(move || crate::acp_runtime::get(&adapter))
-        .await
-        .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = crate::acp_runtime::get(&adapter)?;
+        if adapter == "claude" && use_local_claude == Some(true) {
+            return runtime
+                .map(|command| command.with_local_claude(crate::shell_path::find("claude")))
+                .transpose();
+        }
+        Ok(runtime)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -472,6 +481,13 @@ pub async fn install_managed_acp_adapter(
     adapter: String,
 ) -> Result<crate::acp_runtime::RuntimeCommand, String> {
     tauri::async_runtime::spawn_blocking(move || crate::acp_runtime::install(&adapter))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub async fn update_claude_adapter() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(crate::acp_npm::update_claude)
         .await
         .map_err(|error| error.to_string())?
 }

@@ -113,6 +113,23 @@ pub struct RuntimeCommand {
     pub(crate) args: Vec<String>,
 }
 
+impl RuntimeCommand {
+    /// Only the Claude adapter gets the override. Keep each path in one argument,
+    /// including the managed script under Library/Application Support.
+    pub(crate) fn with_local_claude(self, cli: Option<PathBuf>) -> Result<Self, String> {
+        let path = cli.ok_or("Claude Code was not found on PATH. Install it or choose Bundled in Settings → Workspace → Chat models.")?;
+        let mut args = vec![
+            format!("CLAUDE_CODE_EXECUTABLE={}", path.display()),
+            self.command,
+        ];
+        args.extend(self.args);
+        Ok(Self {
+            command: "/usr/bin/env".into(),
+            args,
+        })
+    }
+}
+
 fn platform_arch() -> Result<&'static str, String> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => Ok("arm64"),
@@ -473,6 +490,27 @@ fn install_release(root: &Path, version: Version, arch: &str) -> Result<RuntimeC
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_claude_keeps_the_adapter_and_paths_with_spaces() {
+        let adapter = || RuntimeCommand {
+            command: "/test/node".into(),
+            args: vec!["/Application Support/claude-agent-acp".into()],
+        };
+        assert!(adapter().with_local_claude(None).is_err());
+        let command = adapter()
+            .with_local_claude(Some("/my bin/claude".into()))
+            .unwrap();
+        assert_eq!(command.command, "/usr/bin/env");
+        assert_eq!(
+            command.args,
+            [
+                "CLAUDE_CODE_EXECUTABLE=/my bin/claude",
+                "/test/node",
+                "/Application Support/claude-agent-acp",
+            ]
+        );
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("shep-runtime-{name}-{}", std::process::id()));

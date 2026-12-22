@@ -1,5 +1,6 @@
 import { checkCommandExists, getManagedAcpAdapter } from "../tauri";
 import type { AcpAdapter } from "../types";
+import { useProjectSettingsStore } from "../../stores/useProjectSettingsStore";
 
 export async function chatAdapterAvailable(adapter: AcpAdapter): Promise<boolean> {
   try {
@@ -9,7 +10,8 @@ export async function chatAdapterAvailable(adapter: AcpAdapter): Promise<boolean
 
 export async function chatAdapterCommand(adapter: AcpAdapter) {
   if (!adapter.managed) return { command: adapter.command, args: adapter.args };
-  const runtime = await getManagedAcpAdapter(adapter.managed);
+  const useLocalClaude = adapter.managed === "claude" && useProjectSettingsStore.getState().settings.useLocalClaude;
+  const runtime = await getManagedAcpAdapter(adapter.managed, useLocalClaude);
   if (!runtime) throw new Error("Set up chat for this agent from a new tab first.");
   return runtime;
 }
