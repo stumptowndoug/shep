@@ -35,7 +35,7 @@
     "@xterm/addon-webgl": "^0.19.0",
     "@xterm/xterm": "^6.0.0",
     "lucide-react": "^1.29.0",
-    "markdown-it": "^15.0.1",
+    "markdown-it": "^15.0.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "shiki": "^4.4.2",
@@ -50,7 +50,7 @@
     "@vitejs/plugin-react": "^6.0.5",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
-    "vite": "^8.2.1"
+    "vite": "^8.2.6"
   },
   "pnpm": {
     "overrides": {
@@ -59,7 +59,7 @@
       "picomatch": "4.0.4",
       "postcss": "8.5.23",
       "shiki": "4.4.2",
-      "markdown-it@14.3.0": "14.3.1",
+      "markdown-it@14.3.0": "14.3.3",
       "nanoid@3.3.17": "3.3.18",
       "source-map-js@1.2.1": "1.2.2"
     },
